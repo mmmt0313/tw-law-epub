@@ -1,0 +1,294 @@
+import { LawIndex } from "./search.js";
+import { buildEpub, safeFilename } from "./epub.js";
+import { makeZip } from "./zip.js";
+
+const $ = (id) => document.getElementById(id);
+const STORE_KEY = "tw-law-epub:v1";
+
+const state = { title: "", toc: 3, laws: [] }; // laws: [{ pcode, short }]
+let index = null, catalog = null;
+const lawCache = new Map();
+
+// ---------------------------------------------------------------- 狀態保存與分享
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+
+function encodeHash() {
+  const laws = state.laws.map((l) => {
+    const def = index.byPcode.get(l.pcode)?.short;
+    return l.short && l.short !== def ? `${l.pcode}~${l.short}` : l.pcode;
+  });
+  const p = new URLSearchParams();
+  if (state.title) p.set("t", state.title);
+  if (state.toc !== 3) p.set("d", state.toc);
+  if (laws.length) p.set("l", laws.join(","));
+  return p.toString();
+}
+
+function loadInitial() {
+  const hash = location.hash.slice(1);
+  if (hash) {
+    const p = new URLSearchParams(hash);
+    state.title = p.get("t") || "";
+    state.toc = [2, 3, 4].includes(+p.get("d")) ? +p.get("d") : 3;
+    state.laws = (p.get("l") || "").split(",").filter(Boolean).map((s) => {
+      const [pcode, short] = s.split("~");
+      return { pcode, short: short || "" };
+    });
+    history.replaceState(null, "", location.pathname + location.search);
+    return "shared";
+  }
+  try {
+    Object.assign(state, JSON.parse(localStorage.getItem(STORE_KEY)) || {});
+  } catch { /* 忽略損壞的資料 */ }
+  return "local";
+}
+
+// ---------------------------------------------------------------- 畫面
+function setStatus(text, error = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("error", error);
+}
+
+function filename() {
+  return `${safeFilename(state.title || "法規包")}_${catalog.updated.replace(/\//g, "")}.epub`;
+}
+
+function fmtDate(ymd) {
+  return ymd && ymd.length === 8 ? `${ymd.slice(0, 4)}.${ymd.slice(4, 6)}.${ymd.slice(6)}` : "";
+}
+
+function render() {
+  $("title").value = state.title;
+  for (const r of document.querySelectorAll('input[name="toc"]')) r.checked = +r.value === state.toc;
+  $("filename").textContent = filename();
+
+  const ul = $("selected");
+  ul.innerHTML = "";
+  const chosen = new Set(state.laws.map((l) => l.pcode));
+  state.laws.forEach((l, i) => {
+    const row = index.byPcode.get(l.pcode);
+    const li = document.createElement("li");
+    li.className = "item";
+    const kids = (index.children.get(l.pcode) || []).filter((k) => !chosen.has(k.pcode));
+    li.innerHTML = `
+      <div class="item-name"></div>
+      <div class="item-meta"></div>
+      <label class="item-short">導覽列簡稱 <input type="text" maxlength="8"></label>
+      <div class="suggest"></div>
+      <div class="item-tools">
+        <button class="icon" data-act="up" title="上移" aria-label="上移" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="icon" data-act="down" title="下移" aria-label="下移" ${i === state.laws.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="icon remove" data-act="remove" title="移除" aria-label="移除">✕</button>
+      </div>`;
+    li.querySelector(".item-name").innerHTML =
+      `${escapeHtml(row.name)}<span class="badge">${row.level === 0 ? "法律" : "命令"}</span>`;
+    li.querySelector(".item-meta").textContent =
+      `${row.articles} 條　最後異動 ${fmtDate(row.modified)}`;
+    const input = li.querySelector(".item-short input");
+    input.value = l.short || row.short;
+    input.addEventListener("input", () => { l.short = input.value.trim(); save(); });
+    const sug = li.querySelector(".suggest");
+    for (const k of kids) {
+      const chip = document.createElement("button");
+      chip.className = "chip";
+      chip.type = "button";
+      chip.textContent = `＋ ${k.name}`;
+      chip.addEventListener("click", () => addLaw(k.pcode, i + 1));
+      sug.appendChild(chip);
+    }
+    li.querySelector(".item-tools").addEventListener("click", (e) => {
+      const act = e.target.closest("button")?.dataset.act;
+      if (act === "up") [state.laws[i - 1], state.laws[i]] = [state.laws[i], state.laws[i - 1]];
+      else if (act === "down") [state.laws[i + 1], state.laws[i]] = [state.laws[i], state.laws[i + 1]];
+      else if (act === "remove") state.laws.splice(i, 1);
+      else return;
+      save(); render();
+    });
+    ul.appendChild(li);
+  });
+  const total = state.laws.reduce((s, l) => s + (index.byPcode.get(l.pcode)?.articles || 0), 0);
+  $("lawCount").textContent = state.laws.length ? `（${state.laws.length} 部，${total} 條）` : "";
+  $("emptyHint").hidden = state.laws.length > 0;
+  $("genBtn").disabled = state.laws.length === 0;
+  $("shareBtn").disabled = state.laws.length === 0;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+}
+
+function addLaw(pcode, at = state.laws.length) {
+  if (state.laws.some((l) => l.pcode === pcode)) return false;
+  state.laws.splice(at, 0, { pcode, short: "" });
+  save(); render();
+  return true;
+}
+
+// ---------------------------------------------------------------- 搜尋視窗
+let results = [], active = 0;
+
+function openModal() {
+  if (!index) return;
+  $("modal").hidden = false;
+  $("searchInput").value = "";
+  updateResults();
+  $("searchInput").focus();
+}
+
+function closeModal() {
+  $("modal").hidden = true;
+  $("addBtn").focus();
+}
+
+function highlight(name, q) {
+  const i = q ? name.indexOf(q) : -1;
+  if (i < 0) return escapeHtml(name);
+  return escapeHtml(name.slice(0, i)) + "<mark>" + escapeHtml(q) + "</mark>" + escapeHtml(name.slice(i + q.length));
+}
+
+function updateResults() {
+  const q = $("searchInput").value.replace(/\s+/g, "");
+  results = index.search(q);
+  active = 0;
+  const chosen = new Set(state.laws.map((l) => l.pcode));
+  const ul = $("results");
+  ul.innerHTML = "";
+  if (!q) {
+    ul.innerHTML = '<li class="results-empty">輸入法規名稱或簡稱，例如：民法、民訴、商標細、個資法</li>';
+    return;
+  }
+  if (!results.length) {
+    ul.innerHTML = '<li class="results-empty">找不到符合的現行法規</li>';
+    return;
+  }
+  results.forEach((r, i) => {
+    const li = document.createElement("li");
+    li.className = "result" + (chosen.has(r.pcode) ? " added" : "");
+    li.setAttribute("role", "option");
+    const alias = [r.short !== r.name ? r.short : "", ...r.aliases].filter(Boolean).join("、");
+    li.innerHTML = `<span><span class="result-name">${highlight(r.name, q)}</span>`
+      + `<span class="badge">${r.level === 0 ? "法律" : "命令"}</span></span>`
+      + `<span class="result-side">${chosen.has(r.pcode) ? "已加入　" : ""}${alias ? escapeHtml(alias) + "　" : ""}${r.articles} 條</span>`;
+    li.addEventListener("mousemove", () => setActive(i));
+    li.addEventListener("click", () => pick(i));
+    ul.appendChild(li);
+  });
+  setActive(0);
+}
+
+function setActive(i) {
+  const items = $("results").querySelectorAll(".result");
+  if (!items.length) return;
+  active = (i + items.length) % items.length;
+  items.forEach((el, j) => el.classList.toggle("active", j === active));
+  items[active].scrollIntoView({ block: "nearest" });
+}
+
+function pick(i) {
+  const r = results[i];
+  if (!r) return;
+  addLaw(r.pcode);
+  setStatus(`已加入「${r.name}」`);
+  updateResults();
+  $("searchInput").select();
+}
+
+// ---------------------------------------------------------------- 產生 EPUB
+async function fetchLaw(pcode) {
+  if (lawCache.has(pcode)) return lawCache.get(pcode);
+  const res = await fetch(`data/laws/${pcode}.json`);
+  if (!res.ok) throw new Error(`無法下載法規 ${pcode}（${res.status}）`);
+  const data = await res.json();
+  lawCache.set(pcode, data);
+  return data;
+}
+
+async function generate() {
+  if (!state.laws.length) return;
+  const btn = $("genBtn");
+  btn.disabled = true;
+  try {
+    const laws = [];
+    for (const [i, l] of state.laws.entries()) {
+      setStatus(`下載法規 ${i + 1}/${state.laws.length}…`);
+      const row = index.byPcode.get(l.pcode);
+      laws.push({ data: await fetchLaw(l.pcode), short: l.short || row.short });
+    }
+    setStatus("產生 EPUB…");
+    await new Promise((r) => setTimeout(r, 20)); // 讓狀態文字先顯示
+    const title = state.title.trim() || "法規包";
+    const { filename: name, files, stats } = buildEpub({ title, updated: catalog.updated, laws, tocDepth: state.toc });
+    const bytes = await makeZip(files);
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/epub+zip" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    setStatus(`完成：${name}（${stats.laws} 部、${stats.articles} 條、${(bytes.length / 1024).toFixed(0)} KB）`);
+  } catch (e) {
+    console.error(e);
+    setStatus("產生失敗：" + e.message, true);
+  } finally {
+    btn.disabled = state.laws.length === 0;
+  }
+}
+
+async function share() {
+  const url = `${location.origin}${location.pathname}#${encodeHash()}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    setStatus("已複製分享連結");
+  } catch {
+    prompt("複製這個連結：", url);
+  }
+}
+
+// ---------------------------------------------------------------- 初始化
+async function init() {
+  const source = loadInitial();
+  try {
+    const res = await fetch("data/catalog.json");
+    if (!res.ok) throw new Error(res.status);
+    catalog = await res.json();
+  } catch (e) {
+    $("dataDate").textContent = "法規目錄載入失敗，請重新整理";
+    $("dataDate").classList.add("error");
+    return;
+  }
+  index = new LawIndex(catalog.laws);
+  $("dataDate").textContent = `法規資料日期 ${catalog.updated}`;
+  $("totalLaws").textContent = index.rows.length.toLocaleString();
+
+  const missing = state.laws.filter((l) => !index.byPcode.has(l.pcode));
+  state.laws = state.laws.filter((l) => index.byPcode.has(l.pcode));
+  if (missing.length) setStatus(`有 ${missing.length} 部法規已廢止或不存在，已自動移除`, true);
+  else if (source === "shared") setStatus("已載入分享的法規包");
+  save();
+  render();
+  $("addBtn").disabled = false;
+
+  $("title").addEventListener("input", () => { state.title = $("title").value; $("filename").textContent = filename(); save(); });
+  $("tocDepth").addEventListener("change", (e) => { state.toc = +e.target.value; save(); });
+  $("addBtn").addEventListener("click", openModal);
+  $("closeModal").addEventListener("click", closeModal);
+  $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(); });
+  $("searchInput").addEventListener("input", updateResults);
+  $("searchInput").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
+    else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); pick(active); }
+  });
+  $("genBtn").addEventListener("click", generate);
+  $("shareBtn").addEventListener("click", share);
+  document.addEventListener("keydown", (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (e.key === "Escape" && !$("modal").hidden) closeModal();
+    else if (mod && (e.key === "b" || e.key === "B")) { e.preventDefault(); $("modal").hidden ? openModal() : closeModal(); }
+    else if (mod && e.key === "Enter" && $("modal").hidden) { e.preventDefault(); generate(); }
+  });
+}
+
+init();
