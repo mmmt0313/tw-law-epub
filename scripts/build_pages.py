@@ -6,6 +6,7 @@
 """
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -212,6 +213,8 @@ def main():
     for page in (out / "index.html", out / "guide" / "index.html"):
         page.write_text(page.read_text(encoding="utf-8").replace("%SITE_URL%", SITE_URL), encoding="utf-8")
 
+    bust_cache(out)
+
     day = updated.replace("/", "-")
     urls = [(SITE_URL, day), (SITE_URL + "guide/", day), (SITE_URL + "law/", day)]
     urls += [(f"{SITE_URL}law/{r[0]}.html", iso(r[3]) or day) for r in chosen]
@@ -222,6 +225,18 @@ def main():
     (out / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8")
     print(f"產生 {len(chosen)} 個法規介紹頁、sitemap（{len(urls)} 個網址）")
+
+
+def bust_cache(out):
+    """在 CSS、JS 網址後加上內容雜湊（?v=…），避免瀏覽器用舊的快取檔配新的頁面"""
+    assets = sorted([*(out / "js").glob("*.js"), *(out / "css").glob("*.css")])
+    v = hashlib.sha1(b"".join(f.read_bytes() for f in assets)).hexdigest()[:10]
+    for f in (out / "js").glob("*.js"):
+        text = re.sub(r'(from "\./[\w-]+\.js)(")', rf"\1?v={v}\2", f.read_text(encoding="utf-8"))
+        f.write_text(text, encoding="utf-8")
+    for f in [*out.glob("*.html"), *out.glob("*/*.html")]:
+        text = re.sub(r'((?:css/app\.css|js/app\.js))(")', rf"\1?v={v}\2", f.read_text(encoding="utf-8"))
+        f.write_text(text, encoding="utf-8")
 
 
 SITE_URL = DEFAULT_SITE_URL
