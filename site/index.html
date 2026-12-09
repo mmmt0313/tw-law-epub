@@ -3,8 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>法規電子書產生器</title>
-<meta name="description" content="自選台灣法規，打包成適合 Kindle 閱讀的 EPUB 電子書。">
+<title>法規電子書產生器｜台灣法規轉 Kindle EPUB・自選六法全書（每日更新）</title>
+<meta name="description" content="免費把民法、刑法、民事訴訟法等台灣現行法規自選打包成 Kindle 適用的 EPUB 電子書：每條一頁、條號按鈕跳轉、條文互相連結，可離線查閱。資料來自全國法規資料庫，每日更新。">
+<link rel="canonical" href="%SITE_URL%">
+<meta name="theme-color" content="#5a9e2f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="法規電子書產生器">
+<meta property="og:title" content="法規電子書產生器｜台灣法規轉 Kindle EPUB">
+<meta property="og:description" content="自選台灣法規，打包成 Kindle 適用的 EPUB：每條一頁、條號按鈕跳轉、離線查閱。每日更新。">
+<meta property="og:url" content="%SITE_URL%">
+<meta property="og:image" content="%SITE_URL%og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "法規電子書產生器",
+  "url": "%SITE_URL%",
+  "description": "把台灣現行法規自選打包成 Kindle 適用的 EPUB 電子書，資料來自法務部全國法規資料庫，每日更新。",
+  "applicationCategory": "ReferenceApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "zh-Hant-TW",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TWD" }
+}
+</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -69,6 +97,31 @@
     </section>
   </div>
 
+  <section class="about" aria-labelledby="h-about">
+    <h2 id="h-about">把台灣法規做成 Kindle 電子書</h2>
+    <p>法規電子書產生器可以把<strong>全國法規資料庫</strong>裡的現行法律與命令（共 <span class="law-total">8,000</span> 多部），依你的需要自選打包成一本 <strong>EPUB 電子書</strong>，傳到 Kindle 等電子書閱讀器，就是一本隨身、可離線查閱的<strong>六法全書</strong>。法規資料每日自動更新。</p>
+    <ul class="features">
+      <li><strong>每條一頁</strong>：每一條條文從新的一頁開始，方便翻閱。</li>
+      <li><strong>按鈕跳轉</strong>：每頁上方有法規切換與「上一個／下一個 10 條」按鈕，首頁有編章與條號區間按鈕，不必打字搜尋。</li>
+      <li><strong>條文互相連結</strong>：條文中的「第X條」可點擊跳轉；施行細則裡的「本法」會連到母法。</li>
+      <li><strong>項次標示</strong>：兩項以上的條文以 Ⅰ Ⅱ Ⅲ 標示項次。</li>
+    </ul>
+
+    <h2>常見問題</h2>
+    <dl class="faq">
+      <dt>要付費或註冊嗎？</dt>
+      <dd>不用。網站免費使用，電子書直接在你的瀏覽器裡產生，不會上傳任何資料。</dd>
+      <dt>法規多久更新一次？</dt>
+      <dd>每天自動從法務部全國法規資料庫取得最新資料。法規修正後，重新產生一次電子書即可。電子書首頁會標示資料日期。</dd>
+      <dt>可以放進哪些閱讀器？</dt>
+      <dd>產生的是標準 EPUB 檔，可用 Amazon「Send to Kindle」傳到 Kindle，也能在 Kobo、Apple Books、Google Play 圖書、Calibre 等支援 EPUB 的閱讀器開啟。</dd>
+      <dt>有收錄已廢止的法規嗎？</dt>
+      <dd>沒有，只收錄現行法規。</dd>
+      <dt>常用的法規有哪些？</dt>
+      <dd>例如民法、中華民國刑法、民事訴訟法、刑事訴訟法、行政程序法、行政訴訟法、公司法、勞動基準法、商標法、專利法、著作權法、個人資料保護法。也可以參考<a href="law/">常用法規一覽</a>。</dd>
+    </dl>
+  </section>
+
   <footer class="legal">
     資料來源：<a href="https://law.moj.gov.tw/" target="_blank" rel="noopener">法務部全國法規資料庫</a>（依政府資料開放授權條款第1版利用），每日更新。
     本站非官方網站，產生之電子書非官方版本，條文以總統府公報、行政院公報刊登者為準。
@@ -93,6 +146,7 @@
   <ul id="results" role="listbox"></ul>
 </div>
 
+<noscript><p class="noscript">本網站需要啟用 JavaScript 才能產生電子書。</p></noscript>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -308,7 +308,7 @@ class Book {
   // ---------------------------------------------------------------- 頁面
   crumbText(law, a) {
     const crumb = a.crumb.filter((h) => !a.headings.includes(h)).map((h) => h.title).join(" › ");
-    return `${law.short}　${a.label}` + (crumb ? `　｜　${crumb}` : "");
+    return `${law.name}　${a.label}` + (crumb ? `　｜　${crumb}` : "");
   }
 
   buildArticle(law, a) {

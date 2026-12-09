@@ -26,6 +26,7 @@ GitHub Actions（每天台灣時間 04:23）
 | `scripts/build_data.py` | 每日資料快照（只用 Python 標準函式庫） |
 | `data/aliases.json` | 法規簡稱表（第一個是導覽列預設簡稱，其餘是搜尋別名） |
 | `site/` | 網頁：`index.html`、`js/app.js`（介面）、`js/search.js`（模糊搜尋）、`js/epub.js`（EPUB 產生器）、`js/zip.js` |
+| `scripts/build_pages.py` | SEO 用靜態頁：常用法規介紹頁（`law/`）、sitemap.xml、robots.txt |
 | `tests/build_sample.mjs` | 用 Node 產生測試 EPUB |
 | `.github/workflows/update.yml` | 每日排程與部署 |
 
@@ -40,6 +41,7 @@ GitHub Actions（每天台灣時間 04:23）
 ```bash
 python3 scripts/build_data.py --out dist   # 下載資料（.cache/ 已有 zip 時沿用）
 cp -r site/* dist/
+python3 scripts/build_pages.py --out dist
 cd dist && python3 -m http.server 8000      # 打開 http://localhost:8000
 ```
 
