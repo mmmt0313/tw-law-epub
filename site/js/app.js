@@ -1,5 +1,5 @@
 import { LawIndex } from "./search.js";
-import { buildEpub, safeFilename } from "./epub.js";
+import { buildEpub, safeFilename, CSS } from "./epub.js";
 import { makeZip } from "./zip.js";
 
 const $ = (id) => document.getElementById(id);
@@ -118,6 +118,7 @@ function render() {
   $("emptyHint").hidden = state.laws.length > 0;
   $("genBtn").disabled = state.laws.length === 0;
   $("shareBtn").disabled = state.laws.length === 0;
+  $("previewBtn").disabled = state.laws.length === 0;
 }
 
 function escapeHtml(s) {
@@ -212,21 +213,25 @@ async function fetchLaw(pcode) {
   return data;
 }
 
+async function buildBook() {
+  const laws = [];
+  for (const [i, l] of state.laws.entries()) {
+    setStatus(`下載法規 ${i + 1}/${state.laws.length}…`);
+    const row = index.byPcode.get(l.pcode);
+    laws.push({ data: await fetchLaw(l.pcode), short: l.short || row.short });
+  }
+  setStatus("產生 EPUB…");
+  await new Promise((r) => setTimeout(r, 20)); // 讓狀態文字先顯示
+  const title = state.title.trim() || "法規包";
+  return buildEpub({ title, updated: catalog.updated, laws, tocDepth: state.toc });
+}
+
 async function generate() {
   if (!state.laws.length) return;
   const btn = $("genBtn");
   btn.disabled = true;
   try {
-    const laws = [];
-    for (const [i, l] of state.laws.entries()) {
-      setStatus(`下載法規 ${i + 1}/${state.laws.length}…`);
-      const row = index.byPcode.get(l.pcode);
-      laws.push({ data: await fetchLaw(l.pcode), short: l.short || row.short });
-    }
-    setStatus("產生 EPUB…");
-    await new Promise((r) => setTimeout(r, 20)); // 讓狀態文字先顯示
-    const title = state.title.trim() || "法規包";
-    const { filename: name, files, stats } = buildEpub({ title, updated: catalog.updated, laws, tocDepth: state.toc });
+    const { filename: name, files, stats } = await buildBook();
     const bytes = await makeZip(files);
     const url = URL.createObjectURL(new Blob([bytes], { type: "application/epub+zip" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: name });
@@ -241,6 +246,63 @@ async function generate() {
   } finally {
     btn.disabled = state.laws.length === 0;
   }
+}
+
+// ---------------------------------------------------------------- 預覽
+const PREVIEW_PAGES = 3;
+// 只在預覽中使用：模擬電子紙畫面，並停用連結（預覽只有前幾頁）
+const PREVIEW_CSS = `html { background: #fff; }
+body { padding: 14px 16px; font-family: serif; font-size: 15px; color: #000; }
+a { pointer-events: none; }`;
+
+function previewDoc(xhtml) {
+  return xhtml
+    .replace(/^<\?xml[^>]*\?>\s*/, "")
+    .replace(/<link rel="stylesheet"[^>]*\/>/, `<style>${CSS}\n${PREVIEW_CSS}</style>`);
+}
+
+async function preview() {
+  if (!state.laws.length) return;
+  const btn = $("previewBtn");
+  btn.disabled = true;
+  try {
+    const { files, stats } = await buildBook();
+    const opf = files.find(([p]) => p === "OEBPS/content.opf")[1];
+    const hrefs = Object.fromEntries([...opf.matchAll(/<item id="(f\d+)" href="([^"]+)"/g)].map((m) => [m[1], m[2]]));
+    const spine = [...opf.matchAll(/<itemref idref="([^"]+)"/g)].map((m) => hrefs[m[1]]);
+    const byPath = new Map(files);
+    const pages = $("previewPages");
+    pages.replaceChildren();
+    spine.slice(0, PREVIEW_PAGES).forEach((href, i) => {
+      const fig = document.createElement("figure");
+      fig.className = "preview-page";
+      const frame = document.createElement("iframe");
+      frame.setAttribute("sandbox", "");
+      frame.title = `第 ${i + 1} 頁`;
+      frame.srcdoc = previewDoc(byPath.get("OEBPS/" + href));
+      const cap = document.createElement("figcaption");
+      cap.textContent = `第 ${i + 1} 頁`;
+      fig.append(frame, cap);
+      pages.append(fig);
+    });
+    $("previewInfo").textContent = `共 ${stats.pages.toLocaleString()} 頁（${stats.laws} 部、${stats.articles.toLocaleString()} 條），這裡顯示前 ${Math.min(PREVIEW_PAGES, spine.length)} 頁；實際字型與換頁依閱讀器而定。`;
+    $("preview").hidden = false;
+    $("overlay").hidden = false;
+    $("previewClose").focus();
+    setStatus("");
+  } catch (e) {
+    console.error(e);
+    setStatus("預覽失敗：" + e.message, true);
+  } finally {
+    btn.disabled = state.laws.length === 0;
+  }
+}
+
+function closePreview() {
+  $("preview").hidden = true;
+  $("overlay").hidden = true;
+  $("previewPages").replaceChildren();
+  $("previewBtn").focus();
 }
 
 async function share() {
@@ -285,7 +347,7 @@ async function init() {
     state.toc = +r.dataset.value; save(); render();
   });
   $("addBtn").addEventListener("click", openModal);
-  $("overlay").addEventListener("click", closeModal);
+  $("overlay").addEventListener("click", () => { $("preview").hidden ? closeModal() : closePreview(); });
   $("searchInput").addEventListener("input", updateResults);
   $("searchInput").addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
@@ -294,9 +356,12 @@ async function init() {
   });
   $("genBtn").addEventListener("click", generate);
   $("shareBtn").addEventListener("click", share);
+  $("previewBtn").addEventListener("click", preview);
+  $("previewClose").addEventListener("click", closePreview);
   document.addEventListener("keydown", (e) => {
     const mod = e.ctrlKey || e.metaKey;
-    if (e.key === "Escape" && !$("modal").hidden) closeModal();
+    if (e.key === "Escape" && !$("preview").hidden) closePreview();
+    else if (e.key === "Escape" && !$("modal").hidden) closeModal();
     else if (mod && (e.key === "b" || e.key === "B")) { e.preventDefault(); $("modal").hidden ? openModal() : closeModal(); }
     else if (mod && e.key === "Enter" && $("modal").hidden) { e.preventDefault(); generate(); }
   });

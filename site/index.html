@@ -134,6 +134,7 @@
 <div class="actions">
   <div class="actions-container">
     <button id="genBtn" class="button primary" type="button" disabled><span class="button-content"><span>產生 EPUB</span><span class="secondary keys">Ctrl + ⏎</span></span></button>
+    <button id="previewBtn" class="button" type="button" disabled><span class="button-content"><span>預覽</span></span></button>
     <button id="shareBtn" class="button" type="button" disabled><span class="button-content"><span>分享…</span></span></button>
   </div>
   <div id="status" class="status" role="status"></div>
@@ -146,6 +147,15 @@
     <span class="help">共 <span id="totalLaws">0</span> 部現行法規　Enter 加入　Esc 關閉</span>
   </div>
   <ul id="results" role="listbox"></ul>
+</div>
+
+<div id="preview" class="dialog-preview" hidden role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+  <div class="preview-head">
+    <strong id="previewTitle">預覽</strong>
+    <span id="previewInfo" class="help"></span>
+    <button id="previewClose" class="button" type="button"><span class="button-content"><span>關閉</span></span></button>
+  </div>
+  <div id="previewPages" class="preview-pages"></div>
 </div>
 
 <noscript><p class="noscript">本網站需要啟用 JavaScript 才能產生電子書。</p></noscript>
