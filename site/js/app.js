@@ -61,7 +61,11 @@ function fmtDate(ymd) {
 
 function render() {
   $("title").value = state.title;
-  for (const r of document.querySelectorAll('input[name="toc"]')) r.checked = +r.value === state.toc;
+  for (const r of document.querySelectorAll("#tocDepth .radio")) {
+    const on = +r.dataset.value === state.toc;
+    r.classList.toggle("checked", on);
+    r.setAttribute("aria-checked", on);
+  }
   $("filename").textContent = filename();
 
   const ul = $("selected");
@@ -70,35 +74,36 @@ function render() {
   state.laws.forEach((l, i) => {
     const row = index.byPcode.get(l.pcode);
     const li = document.createElement("li");
-    li.className = "item";
     const kids = (index.children.get(l.pcode) || []).filter((k) => !chosen.has(k.pcode));
     li.innerHTML = `
-      <div class="item-name"></div>
-      <div class="item-meta"></div>
-      <label class="item-short">導覽列簡稱 <input type="text" maxlength="8"></label>
-      <div class="suggest"></div>
-      <div class="item-tools">
-        <button class="icon" data-act="up" title="上移" aria-label="上移" ${i === 0 ? "disabled" : ""}>↑</button>
-        <button class="icon" data-act="down" title="下移" aria-label="下移" ${i === state.laws.length - 1 ? "disabled" : ""}>↓</button>
-        <button class="icon remove" data-act="remove" title="移除" aria-label="移除">✕</button>
+      <div><strong></strong><span class="group"></span></div>
+      <span class="dep-desc"></span>
+      <label class="dep-short">導覽列簡稱 <input class="input" type="text" maxlength="8"></label>
+      <div class="dep-suggest"></div>
+      <div class="dep-tools">
+        <button class="tool" data-act="up" title="上移" aria-label="上移" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="tool" data-act="down" title="下移" aria-label="下移" ${i === state.laws.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="tool remove" data-act="remove" title="移除" aria-label="移除">✕</button>
       </div>`;
-    li.querySelector(".item-name").innerHTML =
-      `${escapeHtml(row.name)}<span class="badge">${row.level === 0 ? "法律" : "命令"}</span>`;
-    li.querySelector(".item-meta").textContent =
-      `${row.articles} 條　最後異動 ${fmtDate(row.modified)}`;
-    const input = li.querySelector(".item-short input");
+    li.querySelector("strong").textContent = row.name;
+    const g = li.querySelector(".group");
+    g.textContent = row.level === 0 ? "法律" : "命令";
+    if (row.level !== 0) g.classList.add("order");
+    li.querySelector(".dep-desc").textContent = `${row.articles} 條　最後異動 ${fmtDate(row.modified)}`;
+    const input = li.querySelector(".dep-short input");
     input.value = l.short || row.short;
     input.addEventListener("input", () => { l.short = input.value.trim(); save(); });
-    const sug = li.querySelector(".suggest");
+    const sug = li.querySelector(".dep-suggest");
     for (const k of kids) {
-      const chip = document.createElement("button");
-      chip.className = "chip";
-      chip.type = "button";
-      chip.textContent = `＋ ${k.name}`;
-      chip.addEventListener("click", () => addLaw(k.pcode, i + 1));
-      sug.appendChild(chip);
+      const b = document.createElement("button");
+      b.className = "link-btn";
+      b.type = "button";
+      b.textContent = `＋ 加入${k.name}`;
+      b.addEventListener("click", () => addLaw(k.pcode, i + 1));
+      sug.appendChild(b);
     }
-    li.querySelector(".item-tools").addEventListener("click", (e) => {
+    if (!kids.length) sug.remove();
+    li.querySelector(".dep-tools").addEventListener("click", (e) => {
       const act = e.target.closest("button")?.dataset.act;
       if (act === "up") [state.laws[i - 1], state.laws[i]] = [state.laws[i], state.laws[i - 1]];
       else if (act === "down") [state.laws[i + 1], state.laws[i]] = [state.laws[i], state.laws[i + 1]];
@@ -109,7 +114,7 @@ function render() {
     ul.appendChild(li);
   });
   const total = state.laws.reduce((s, l) => s + (index.byPcode.get(l.pcode)?.articles || 0), 0);
-  $("lawCount").textContent = state.laws.length ? `（${state.laws.length} 部，${total} 條）` : "";
+  $("lawCount").textContent = state.laws.length ? `${state.laws.length} 部・${total} 條` : "";
   $("emptyHint").hidden = state.laws.length > 0;
   $("genBtn").disabled = state.laws.length === 0;
   $("shareBtn").disabled = state.laws.length === 0;
@@ -132,6 +137,7 @@ let results = [], active = 0;
 function openModal() {
   if (!index) return;
   $("modal").hidden = false;
+  $("overlay").hidden = false;
   $("searchInput").value = "";
   updateResults();
   $("searchInput").focus();
@@ -139,6 +145,7 @@ function openModal() {
 
 function closeModal() {
   $("modal").hidden = true;
+  $("overlay").hidden = true;
   $("addBtn").focus();
 }
 
@@ -165,12 +172,12 @@ function updateResults() {
   }
   results.forEach((r, i) => {
     const li = document.createElement("li");
-    li.className = "result" + (chosen.has(r.pcode) ? " added" : "");
-    li.setAttribute("role", "option");
+    const added = chosen.has(r.pcode);
     const alias = [r.short !== r.name ? r.short : "", ...r.aliases].filter(Boolean).join("、");
-    li.innerHTML = `<span><span class="result-name">${highlight(r.name, q)}</span>`
-      + `<span class="badge">${r.level === 0 ? "法律" : "命令"}</span></span>`
-      + `<span class="result-side">${chosen.has(r.pcode) ? "已加入　" : ""}${alias ? escapeHtml(alias) + "　" : ""}${r.articles} 條</span>`;
+    li.innerHTML = `<div class="dependency${added ? " added" : ""}" role="option">`
+      + `<strong>${highlight(r.name, q)}</strong><span class="group">${r.level === 0 ? "法律" : "命令"}</span>`
+      + `<span class="desc">${added ? "已加入　" : ""}${alias ? "簡稱 " + escapeHtml(alias) + "　" : ""}${r.articles} 條</span>`
+      + `<span class="enter" aria-hidden="true">⏎</span></div>`;
     li.addEventListener("mousemove", () => setActive(i));
     li.addEventListener("click", () => pick(i));
     ul.appendChild(li);
@@ -179,10 +186,10 @@ function updateResults() {
 }
 
 function setActive(i) {
-  const items = $("results").querySelectorAll(".result");
+  const items = $("results").querySelectorAll(".dependency");
   if (!items.length) return;
   active = (i + items.length) % items.length;
-  items.forEach((el, j) => el.classList.toggle("active", j === active));
+  items.forEach((el, j) => el.classList.toggle("selected", j === active));
   items[active].scrollIntoView({ block: "nearest" });
 }
 
@@ -271,10 +278,13 @@ async function init() {
   $("addBtn").disabled = false;
 
   $("title").addEventListener("input", () => { state.title = $("title").value; $("filename").textContent = filename(); save(); });
-  $("tocDepth").addEventListener("change", (e) => { state.toc = +e.target.value; save(); });
+  $("tocDepth").addEventListener("click", (e) => {
+    const r = e.target.closest(".radio");
+    if (!r) return;
+    state.toc = +r.dataset.value; save(); render();
+  });
   $("addBtn").addEventListener("click", openModal);
-  $("closeModal").addEventListener("click", closeModal);
-  $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(); });
+  $("overlay").addEventListener("click", closeModal);
   $("searchInput").addEventListener("input", updateResults);
   $("searchInput").addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
