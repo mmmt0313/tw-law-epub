@@ -209,11 +209,11 @@ def main():
         (law_dir / f"{r[0]}.html").write_text(law_page(r, law, cat, updated), encoding="utf-8")
     (law_dir / "index.html").write_text(index_page(chosen, updated), encoding="utf-8")
 
-    home = out / "index.html"
-    home.write_text(home.read_text(encoding="utf-8").replace("%SITE_URL%", SITE_URL), encoding="utf-8")
+    for page in (out / "index.html", out / "guide" / "index.html"):
+        page.write_text(page.read_text(encoding="utf-8").replace("%SITE_URL%", SITE_URL), encoding="utf-8")
 
     day = updated.replace("/", "-")
-    urls = [(SITE_URL, day), (SITE_URL + "law/", day)]
+    urls = [(SITE_URL, day), (SITE_URL + "guide/", day), (SITE_URL + "law/", day)]
     urls += [(f"{SITE_URL}law/{r[0]}.html", iso(r[3]) or day) for r in chosen]
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

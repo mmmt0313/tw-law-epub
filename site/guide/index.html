@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPUB 怎麼放進閱讀器？Kindle、Kobo、PocketBook、Apple Books、Google Play 圖書｜法規電子書產生器</title>
+<meta name="description" content="把 EPUB 電子書放進 Kindle、Kobo、PocketBook、Boox 等電子紙閱讀器，以及 iPhone、iPad、Android 手機與電腦的方法整理：Wi-Fi 傳送、USB 複製、雲端上傳。">
+<link rel="canonical" href="%SITE_URL%guide/">
+<meta name="theme-color" content="#5a9e2f">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="法規電子書產生器">
+<meta property="og:title" content="EPUB 怎麼放進閱讀器？各種閱讀器與 App 的方法">
+<meta property="og:description" content="Kindle、Kobo、PocketBook、Boox、Apple Books、Google Play 圖書與電腦上開啟 EPUB 的方法整理。">
+<meta property="og:url" content="%SITE_URL%guide/">
+<meta property="og:image" content="%SITE_URL%og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../css/app.css">
+</head>
+<body class="static">
+<div id="side-left" aria-hidden="true"><div class="side-container"></div></div>
+<div id="main">
+  <header id="header">
+    <a class="logo-link" href="../"><h1 class="logo"><span class="logo-mark" aria-hidden="true">§</span><span class="logo-text"><strong>法規</strong>電子書產生器</span></h1></a>
+  </header>
+  <hr class="divider">
+  <nav class="crumbs" aria-label="導覽路徑"><a href="../">首頁</a> › EPUB 放進閱讀器的方法</nav>
+  <article class="law-page guide">
+    <h1 class="page-title">EPUB 怎麼放進閱讀器？</h1>
+    <p class="lead">本站產生的是標準 <strong>EPUB</strong> 電子書檔，大多數電子書閱讀器和 App 都能開啟。下面整理常見裝置的放入方法；各家介面會隨版本更新而改變，實際選單名稱請以你的裝置為準。</p>
+
+    <nav class="toc" aria-label="本頁目錄">
+      <a href="#kindle">Kindle</a><a href="#kobo">Kobo</a><a href="#pocketbook">PocketBook</a><a href="#android-eink">Boox 等 Android 電子紙</a><a href="#apple">iPhone・iPad・Mac</a><a href="#android">Android 手機・平板</a><a href="#google">Google Play 圖書</a><a href="#pc">電腦</a><a href="#calibre">Calibre（通用）</a>
+    </nav>
+
+    <h2 id="kindle">Kindle</h2>
+    <p>Kindle 電子書閱讀器<strong>不能直接開啟 USB 複製進去的 EPUB</strong>，要透過 Amazon 的「Send to Kindle」服務傳送（Amazon 會自動轉換格式），或先轉檔再用 USB 複製。</p>
+    <ul>
+      <li><strong>Send to Kindle 網頁版或電腦版 App</strong>：登入 Amazon 帳號，把 EPUB 拖進去，Kindle 連上 Wi-Fi 後會自動下載。</li>
+      <li><strong>手機上的 Kindle App</strong>：在檔案 App 裡選擇 EPUB，用「分享」傳給 Kindle App。</li>
+      <li><strong>Email</strong>：把 EPUB 當附件寄到你的 Send to Kindle 信箱（@kindle.com）。寄件地址必須先加入 Amazon 帳號的「已核准的寄件人」清單。</li>
+      <li><strong>USB</strong>：先用 <a href="#calibre">Calibre</a> 把 EPUB 轉成 AZW3，再把 Kindle 接上電腦，複製到 <code>documents</code> 資料夾。較新的 Kindle 使用 MTP 連線，Mac 可能需要另外安裝檔案傳輸工具。</li>
+    </ul>
+    <p class="help">用 Send to Kindle 重新傳送更新後的版本時，舊版不會被取代，請自行刪除。</p>
+
+    <h2 id="kobo">Kobo</h2>
+    <ul>
+      <li><strong>USB</strong>：Kobo 接上電腦會出現一個隨身碟，直接把 EPUB 複製進去，拔除後 Kobo 會自動匯入。</li>
+      <li><strong>雲端</strong>：部分機型可在設定裡連結 Dropbox 或 Google Drive，把 EPUB 放進指定資料夾後，在 Kobo 上同步下載。</li>
+      <li>小技巧：把副檔名改成 <code>.kepub.epub</code>（或用 Calibre 外掛、kepubify 轉換），會改用 Kobo 自家的排版引擎，翻頁通常比較順。</li>
+    </ul>
+
+    <h2 id="pocketbook">PocketBook</h2>
+    <ul>
+      <li><strong>USB</strong>：接上電腦後，把 EPUB 複製到裝置的資料夾即可。</li>
+      <li><strong>Send-to-PocketBook</strong>：在裝置上設定專屬信箱後，把 EPUB 寄過去，連上 Wi-Fi 會自動下載。</li>
+    </ul>
+
+    <h2 id="android-eink">Boox 等 Android 電子紙閱讀器</h2>
+    <p>Boox、Bigme、Meebook 等使用 Android 系統的電子紙閱讀器，可以用內建閱讀器或自行安裝的閱讀 App 開啟 EPUB。</p>
+    <ul>
+      <li><strong>USB</strong>：接上電腦，把 EPUB 複製到 <code>Books</code> 或 <code>Download</code> 資料夾。</li>
+      <li><strong>直接下載</strong>：在閱讀器的瀏覽器打開本站產生 EPUB，下載後用閱讀 App 開啟。</li>
+      <li>各品牌多半也有自家的傳書工具或雲端服務，可參考其說明。</li>
+    </ul>
+
+    <h2 id="apple">iPhone・iPad・Mac（Apple Books）</h2>
+    <ul>
+      <li><strong>iPhone・iPad</strong>：在 Safari 產生 EPUB 後，檔案會存到「檔案」App 的「下載項目」。點開 EPUB，用「分享」選擇「書籍」。</li>
+      <li><strong>Mac</strong>：把 EPUB 拖進「書籍」App。開啟 iCloud 同步後，其他 Apple 裝置也看得到。</li>
+    </ul>
+
+    <h2 id="android">Android 手機・平板</h2>
+    <ul>
+      <li>產生的 EPUB 會存到「下載」資料夾，用支援 EPUB 的 App 開啟即可，例如 Google Play 圖書、ReadEra、Moon+ Reader、KOReader。</li>
+    </ul>
+
+    <h2 id="google">Google Play 圖書（跨裝置同步）</h2>
+    <ul>
+      <li>在電腦瀏覽器打開 Google Play 圖書的「你的書籍」，選擇上傳檔案，上傳 EPUB。</li>
+      <li>上傳後，手機、平板和電腦上的 Google Play 圖書都能閱讀，並同步書籤和閱讀進度。</li>
+    </ul>
+
+    <h2 id="pc">電腦（Windows・Mac・Linux）</h2>
+    <ul>
+      <li><strong>Calibre</strong>：內建的電子書檢視器可以直接閱讀 EPUB。</li>
+      <li><strong>Thorium Reader</strong>：免費、開源的 EPUB 閱讀軟體。</li>
+      <li><strong>Kindle Previewer 3</strong>：Amazon 提供的工具，可以預覽 EPUB 在 Kindle 上的樣子。</li>
+    </ul>
+
+    <h2 id="calibre">Calibre：USB 閱讀器的通用方法</h2>
+    <p><a href="https://calibre-ebook.com/" target="_blank" rel="noopener">Calibre</a> 是免費、開源的電子書管理軟體，支援大多數用 USB 連接的閱讀器：</p>
+    <ol>
+      <li>把 EPUB 拖進 Calibre 書庫。</li>
+      <li>用 USB 接上閱讀器，Calibre 會自動辨識。</li>
+      <li>對書按右鍵，選「傳送到裝置」。需要轉檔時（例如 Kindle 要用 AZW3），Calibre 會詢問並自動轉換。</li>
+    </ol>
+
+    <div class="buttons"><a class="button primary" href="../"><span class="button-content"><span>回到產生器</span></span></a></div>
+  </article>
+  <footer class="legal static-legal">
+    資料來源：<a href="https://law.moj.gov.tw/" target="_blank" rel="noopener">法務部全國法規資料庫</a>（依政府資料開放授權條款第1版利用），每日更新。
+    本站非官方網站，產生之電子書非官方版本，條文以總統府公報、行政院公報刊登者為準。
+    文中提及的產品名稱為各公司的商標，本站與這些公司沒有關係。
+  </footer>
+</div>
+</body>
+</html>

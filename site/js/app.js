@@ -268,7 +268,7 @@ async function init() {
   index = new LawIndex(catalog.laws);
   $("dataDate").textContent = `法規資料日期 ${catalog.updated}`;
   $("totalLaws").textContent = index.rows.length.toLocaleString();
-  for (const el of document.querySelectorAll(".law-total")) el.textContent = index.rows.length.toLocaleString();
+  for (const el of document.querySelectorAll(".law-total")) el.textContent = index.rows.length.toLocaleString() + " ";
 
   const missing = state.laws.filter((l) => !index.byPcode.has(l.pcode));
   state.laws = state.laws.filter((l) => index.byPcode.has(l.pcode));
